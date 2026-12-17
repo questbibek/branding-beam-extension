@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>BEAM Quick Credentials</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon48.png" alt="" width="28" height="28" />
+      <div>
+        <h1>BEAM Quick Credentials</h1>
+        <p id="who" class="muted"></p>
+      </div>
+      <a id="optionsLink" class="icon-link" href="#" title="Settings">⚙</a>
+    </header>
+
+    <!-- Not logged in -->
+    <section id="signin" class="card hidden">
+      <h2 id="signinTitle">Log in to BrandingBeam</h2>
+      <p id="signinText" class="muted">Log in on the BrandingBeam website, then open this again.</p>
+      <button id="openDash" class="primary">Open BrandingBeam</button>
+    </section>
+
+    <!-- Workspace token -->
+    <section id="tokenCard" class="card hidden">
+      <div class="card-head">
+        <h2>Workspace token</h2>
+      </div>
+      <div id="tokenNone" class="hidden">
+        <p class="muted">You don't have one in this browser yet. One click creates your own token in BrandingBeam.</p>
+        <button id="mint" class="primary wide">Get my workspace token</button>
+      </div>
+      <div id="tokenHave" class="hidden">
+        <div class="value-row">
+          <code id="tokenValue" class="mono"></code>
+          <button id="tokenShow" class="ghost">Show</button>
+          <button id="tokenCopy" class="copy">Copy</button>
+        </div>
+      </div>
+      <p id="tokenErr" class="err"></p>
+    </section>
+
+    <!-- Auto-detected channel / selected channel -->
+    <section id="detail" class="card hidden">
+      <div class="card-head">
+        <h2 id="detailName">Channel</h2>
+        <span id="detailBadge" class="badge"></span>
+      </div>
+      <p id="detailPhone" class="muted"></p>
+      <label class="label">Instance ID</label>
+      <div class="value-row">
+        <code id="detailId" class="mono"></code>
+        <button id="detailCopy" class="copy">Copy</button>
+      </div>
+      <div id="evoRow" class="hidden">
+        <label class="label">Instance name <span class="lc">(BEAM shows this as "Instance")</span></label>
+        <div class="value-row">
+          <code id="detailEvo" class="mono"></code>
+          <button id="evoCopy" class="copy">Copy</button>
+        </div>
+      </div>
+      <button id="detailBoth" class="primary wide">Copy token + ID</button>
+      <p id="detailHint" class="muted small"></p>
+      <p id="detailErr" class="err"></p>
+
+      <!-- Connect: QR for a channel that is not connected -->
+      <div class="section">
+        <button id="connectBtn" class="wide hidden">Connect — show QR</button>
+        <p id="reloginNote" class="muted small hidden">
+          Connected. To pair a different phone, use <a id="reloginLink" href="#" target="_blank" rel="noopener">Re-login in BEAM</a>.
+        </p>
+        <div id="dQrBox" class="qr-box hidden">
+          <img id="dQrImg" alt="WhatsApp pairing QR" class="hidden" />
+          <p id="dQrText" class="muted small"></p>
+          <a id="dQrOpen" class="small hidden" href="#" target="_blank" rel="noopener">Open in BEAM</a>
+          <button id="dQrStop" class="ghost small-btn">Stop</button>
+        </div>
+        <p id="dConnected" class="ok hidden"></p>
+      </div>
+
+      <!-- Instance API key -->
+      <div class="section">
+        <div class="card-head">
+          <h3>Instance API key</h3>
+          <span id="keyBadge" class="badge"></span>
+        </div>
+        <p id="keyPrefix" class="muted small"></p>
+        <button id="keyGen" class="wide">Generate API key</button>
+        <div id="keyConfirm" class="confirm hidden">
+          <p id="keyConfirmText"></p>
+          <div class="btn-row">
+            <button id="keyYes" class="primary">Generate</button>
+            <button id="keyNo" class="ghost">Cancel</button>
+          </div>
+        </div>
+        <div id="keyResult" class="hidden">
+          <p class="warn small">Shown once — copy it now. It is not saved anywhere.</p>
+          <div class="value-row">
+            <code id="keyValue" class="mono"></code>
+            <button id="keyCopy" class="copy">Copy</button>
+          </div>
+          <button id="keyBoth" class="primary wide">Copy key + instance ID</button>
+        </div>
+        <p id="keyErr" class="err"></p>
+      </div>
+    </section>
+
+    <nav id="tabs" class="tabs hidden">
+      <button data-tab="pick" class="active">Pick channel</button>
+      <button data-tab="new">New channel</button>
+    </nav>
+
+    <!-- Tab 1: pick -->
+    <section id="tab-pick" class="hidden">
+      <div class="search-row">
+        <input id="search" type="search" placeholder="Search name or phone" autocomplete="off" />
+        <button id="refresh" class="ghost" title="Refresh">↻</button>
+      </div>
+      <button id="needsFilter" class="pill hidden"></button>
+      <ul id="list" class="list"></ul>
+      <p id="listEmpty" class="muted small hidden"></p>
+      <p id="listErr" class="err"></p>
+      <button id="listRetry" class="ghost hidden">Retry</button>
+    </section>
+
+    <!-- Tab 2: new channel -->
+    <section id="tab-new" class="hidden">
+      <div class="card">
+        <label class="label" for="newName">Channel name</label>
+        <input id="newName" type="text" placeholder="e.g. Elora Hair & Beauty" maxlength="80" />
+        <button id="newStart" class="primary wide">Create</button>
+        <div id="newConfirm" class="confirm hidden">
+          <p id="newConfirmText"></p>
+          <p class="muted small">This sets up a live WhatsApp channel in BEAM.</p>
+          <div class="btn-row">
+            <button id="newYes" class="primary">Create</button>
+            <button id="newNo" class="ghost">Cancel</button>
+          </div>
+        </div>
+        <p id="newErr" class="err"></p>
+      </div>
+
+      <div id="newResult" class="card hidden">
+        <div class="card-head">
+          <h2 id="newResName"></h2>
+          <span id="newBadge" class="badge"></span>
+        </div>
+        <label class="label">Instance ID</label>
+        <div class="value-row">
+          <code id="newId" class="mono"></code>
+          <button id="newCopy" class="copy">Copy</button>
+        </div>
+        <button id="newBoth" class="primary wide">Copy token + ID</button>
+        <div id="qrBox" class="qr-box">
+          <img id="qrImg" alt="WhatsApp pairing QR" class="hidden" />
+          <p id="qrText" class="muted small">Loading QR…</p>
+        </div>
+        <p id="newConnected" class="ok hidden"></p>
+      </div>
+    </section>
+
+    <script src="common.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

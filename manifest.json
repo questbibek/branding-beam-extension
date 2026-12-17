@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "BEAM Quick Credentials",
+  "version": "1.0.0",
+  "description": "Copy your BrandingBeam workspace token and WhatsApp channel instance ID in one click.",
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_title": "BEAM Quick Credentials",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png" }
+  },
+  "background": { "service_worker": "background.js" },
+  "options_page": "options.html",
+  "permissions": ["storage", "cookies", "clipboardWrite"],
+  "host_permissions": [
+    "https://api.brandingbeam.com/*",
+    "https://brandingbeam.com/*",
+    "https://app.brandingbeam.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://brandingbeam.com/*", "https://app.brandingbeam.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
