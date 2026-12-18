@@ -7,6 +7,18 @@ async function render() {
     return;
   }
   const s = st.session;
+  const ready = s.status === 'ready';
+  show($('loginCard'), !ready);
+  show($('gated'), ready);
+  if (!ready) {
+    const noWs = s.status === 'noWorkspace';
+    $('loginTitle').textContent = noWs ? 'Pick a workspace' : 'Log in to BrandingBeam first';
+    $('loginText').textContent = noWs
+      ? 'You are logged in, but no workspace is open. Open one in BrandingBeam, then come back here.'
+      : 'You need to be logged in to BrandingBeam to use this extension. Log in, then come back here.';
+    $('loginBtn').textContent = noWs ? 'Open workspaces' : 'Log in to BrandingBeam';
+    $('loginBtn').onclick = () => chrome.tabs.create({ url: `${s.origin}${noWs ? '/workspaces' : '/login'}` });
+  }
   $('who').textContent = [s.workspaceName, s.email].filter(Boolean).join(' · ') || (s.status === 'ready' ? 'Logged in to BrandingBeam' : 'Not logged in to BrandingBeam');
   show($('have'), st.hasToken);
   show($('none'), !st.hasToken);
@@ -76,3 +88,5 @@ $('saveBtn').addEventListener('click', async () => {
 });
 
 render();
+// Logging in in another tab updates this page without a reload.
+window.addEventListener('focus', render);

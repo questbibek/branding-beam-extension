@@ -18,6 +18,13 @@
       <div><h1>BEAM Quick Credentials</h1><p id="who" class="muted"></p></div>
     </header>
 
+    <section id="loginCard" class="card hidden">
+      <h2 id="loginTitle">Log in to BrandingBeam first</h2>
+      <p id="loginText" class="muted">You need to be logged in to BrandingBeam to use this extension.</p>
+      <button id="loginBtn" class="primary">Log in to BrandingBeam</button>
+    </section>
+
+    <div id="gated" class="hidden">
     <section class="card">
       <h2>Your workspace token</h2>
       <p id="status" class="muted">Loading…</p>
@@ -56,6 +63,8 @@
         BrandingBeam. It can create channels in the workspace, so don't share it outside the team. If it leaks, revoke it in
         BrandingBeam › Settings › API Access — it is named "Quick Credentials – your email – date".</p>
     </section>
+
+    </div>
 
     <script src="common.js"></script>
     <script src="options.js"></script>

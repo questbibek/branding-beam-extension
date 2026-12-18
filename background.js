@@ -189,10 +189,53 @@ function asDataUrl(value) {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// ---------------------------------------------------------------- login gate
+//
+// The extension is only usable while BrandingBeam is logged in. A cookie that
+// is present and unexpired is not proof: the server may have ended the session.
+// So it is checked once with the dashboard's own API (cached for a minute).
+// Only a 401 counts as logged out; a network hiccup does not lock anyone out.
+
+const VERIFY_TTL_MS = 60_000;
+let verified = { jwt: '', at: 0, ok: true };
+
+async function liveSession() {
+  const session = await getSession();
+  if (session.status !== 'ready') return session;
+  const fresh = verified.jwt === session.wsJwt && Date.now() - verified.at < VERIFY_TTL_MS;
+  if (!fresh) {
+    let ok = true;
+    try {
+      const res = await fetch(`${session.origin}/api-backend/workspace-tokens`, {
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${session.wsJwt}`, Accept: 'application/json' },
+        signal: AbortSignal.timeout(8_000),
+      });
+      ok = res.status !== 401;
+    } catch {
+      ok = true;
+    }
+    verified = { jwt: session.wsJwt, at: Date.now(), ok };
+  }
+  return verified.ok ? session : { status: 'loggedOut', origin: session.origin };
+}
+
+const LOGIN_MSG = {
+  loggedOut: 'Log in to BrandingBeam first, then try again.',
+  noWorkspace: 'Open a workspace in BrandingBeam first, then try again.',
+};
+
+/** null when logged in, otherwise the failure to hand back. */
+async function loginRequired() {
+  const s = await liveSession();
+  return s.status === 'ready' ? null : fail(LOGIN_MSG[s.status], s.status);
+}
+
 // ---------------------------------------------------------------- actions
 
 async function state() {
-  const { session, entry } = await context();
+  const { entry } = await context();
+  const session = await liveSession();
   return {
     ok: true,
     session: {
@@ -209,9 +252,8 @@ async function state() {
 
 /** Create the salesperson's own workspace token from their dashboard session. */
 async function mint() {
-  const session = await getSession();
-  if (session.status === 'loggedOut') return fail('Log in to BrandingBeam first, then try again.', 'loggedOut');
-  if (session.status === 'noWorkspace') return fail('Open a workspace in BrandingBeam first, then try again.', 'noWorkspace');
+  const session = await liveSession();
+  if (session.status !== 'ready') return fail(LOGIN_MSG[session.status], session.status);
 
   // Reuse a token that still works rather than piling up new ones.
   const { tokens } = await loadStore();
@@ -259,6 +301,8 @@ async function mint() {
 }
 
 async function getToken({ mintIfMissing = false } = {}) {
+  const gate = await loginRequired();
+  if (gate) return gate;
   // context() picks the token of the workspace the dashboard is on right now.
   const { entry } = await context();
   if (entry?.token) return { ok: true, token: entry.token };
@@ -269,6 +313,8 @@ async function getToken({ mintIfMissing = false } = {}) {
 async function saveManual({ token }) {
   const t = String(token || '').trim();
   if (!t.startsWith('sswt_')) return fail('That does not look like a workspace token (it should start with sswt_).');
+  const gate = await loginRequired();
+  if (gate) return gate;
   const check = await api(t, 'GET', '/v1/instances');
   if (!check.ok) return check;
   const session = await getSession();
@@ -373,6 +419,8 @@ function tokenName(session) {
 }
 
 async function startAutoMint() {
+  const gate = await loginRequired();
+  if (gate) return gate;
   const session = await getSession();
   const url = `${session.origin}/settings/api-access`;
   const [active] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -439,5 +487,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 // Any change to the dashboard login means the cached list may be for another workspace.
 chrome.cookies.onChanged.addListener(({ cookie: c }) => {
-  if (c.name === 'ss_ws_token' || c.name === 'ss_token') listCache.clear();
+  if (c.name === 'ss_ws_token' || c.name === 'ss_token') {
+    listCache.clear();
+    verified = { jwt: '', at: 0, ok: true };
+  }
 });

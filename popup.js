@@ -580,13 +580,15 @@ async function init() {
     [s.workspaceName, s.email].filter(Boolean).join(' · ') ||
     (s.status === 'ready' ? 'Logged in to BrandingBeam' : 'Not logged in to BrandingBeam');
 
-  if (!st.hasToken && s.status !== 'ready') {
+  // Nothing works until BrandingBeam is logged in: show only the login card.
+  if (s.status !== 'ready') {
     show($('signin'), true);
     if (s.status === 'noWorkspace') {
       $('signinTitle').textContent = 'Pick a workspace';
       $('signinText').textContent = 'You are logged in, but no workspace is open. Open one in BrandingBeam, then open this again.';
       $('openDash').textContent = 'Open workspaces';
     }
+    return;
   }
   renderToken();
 

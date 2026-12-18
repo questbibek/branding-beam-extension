@@ -15,6 +15,10 @@ To update later, replace the folder and click the ↻ button on the extension's 
 ## Using it
 
 1. Log in to BrandingBeam (`brandingbeam.com` or `app.brandingbeam.com`) and open your workspace.
+   The extension only works while you're logged in. If you aren't, the popup and settings show
+   just a **Log in to BrandingBeam** button. It also checks with BrandingBeam that your login is
+   still valid, not just that a cookie exists. A token you saved earlier stays saved and works
+   again as soon as you log back in.
 2. Click the extension icon, then **Get my workspace token**. The extension opens
    **Settings › API Access** and does the clicks for you (**New Token**, names it
    *"Quick Credentials – your email – date"*, **Create Token**). Your token then appears in a card
